@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>บันทึกรายจ่ายแยกช่วงเวลา</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Kanit', sans-serif;
+            background-color: #f8fafc;
+            padding-bottom: 90px;
+        }
+        .animate-in {
+            animation: fadeIn 0.3s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .page {
+            display: none;
+        }
+        .page.active {
+            display: block;
+            animation: fadeIn 0.3s ease-out;
+        }
+        input[type="date"]::-webkit-calendar-picker-indicator {
+            background: transparent;
+            bottom: 0;
+            color: transparent;
+            cursor: pointer;
+            height: auto;
+            left: 0;
+            position: absolute;
+            right: 0;
+            top: 0;
+            width: auto;
+        }
+        .select-btn.active {
+            background-color: #4f46e5;
+            color: white;
+            box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3);
+        }
+        .card-shadow {
+            box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.05);
+        }
+    </style>
+</head>
+<body>
+    <div id="app" class="max-w-md mx-auto p-4 md:p-6">
+        
+        <!-- PAGE 1: ADD EXPENSE -->
+        <div id="page-home" class="page active">
+            <!-- ส่วนแสดงยอดเงินรายวัน -->
+            <div class="bg-gradient-to-br from-indigo-600 to-blue-500 rounded-[2.5rem] p-8 text-white shadow-xl mb-6 relative overflow-hidden">
+                <div class="relative z-10">
+                    <h1 id="dateDisplayLabel" class="text-sm opacity-80 mb-1 font-light tracking-wide">ยอดใช้จ่ายวันนี้</h1>
+                    <div id="dailyTotalDisplay" class="text-4xl font-bold mb-2 tracking-tight">฿0.00</div>
+                    
+                    <div class="flex flex-wrap gap-2 mt-4">
+                        <div class="flex items-center gap-2 bg-black/10 px-3 py-1.5 rounded-full text-[10px] backdrop-blur-sm">
+                            <span id="itemCountDisplay">0 รายการ</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="absolute -right-6 -bottom-6 w-32 h-32 bg-white/10 rounded-full"></div>
+            </div>
+
+            <div class="bg-white rounded-[2.5rem] p-7 card-shadow border border-slate-100">
+                <h2 class="text-lg font-semibold text-slate-800 flex items-center gap-2 mb-6">
+                    <div class="p-2 bg-indigo-50 rounded-lg text-indigo-600">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                        </svg>
+                    </div>
+                    บันทึกรายการ
+                </h2>
+                
+                <div class="space-y-5">
+                    <!-- วันที่ -->
+                    <div class="relative">
+                        <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2 ml-1">เลือกวันที่</label>
+                        <div class="relative">
+                            <input type="date" id="dateInput" onchange="updateDashboard()" class="w-full p-4 bg-slate-50 rounded-2xl border-2 border-transparent focus:border-indigo-100 focus:bg-white transition-all outline-none text-slate-700 font-medium appearance-none">
+                            <div class="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-indigo-500">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                </svg>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ช่วงเวลา -->
+                    <div>
+                        <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2 ml-1">ช่วงเวลา</label>
+                        <div class="grid grid-cols-4 gap-2 bg-slate-50 p-1.5 rounded-2xl">
+                            <button onclick="setTime('เช้า')" class="select-btn py-3 rounded-xl text-xs font-bold transition-all text-slate-500 hover:bg-white active:scale-95 period-btn" id="btn-morning">เช้า</button>
+                            <button onclick="setTime('เที่ยง')" class="select-btn py-3 rounded-xl text-xs font-bold transition-all text-slate-500 hover:bg-white active:scale-95 period-btn" id="btn-noon">เที่ยง</button>
+                            <button onclick="setTime('เย็น')" class="select-btn py-3 rounded-xl text-xs font-bold transition-all text-slate-500 hover:bg-white active:scale-95 period-btn" id="btn-evening">เย็น</button>
+                            <button onclick="setTime('ค่ำ')" class="select-btn py-3 rounded-xl text-xs font-bold transition-all text-slate-500 hover:bg-white active:scale-95 period-btn" id="btn-night">ค่ำ</button>
+                        </div>
+                    </div>
+
+                    <!-- ประเภทรายการ (เลือกแทนพิมพ์) -->
+                    <div>
+                        <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2 ml-1">ชื่อรายการ</label>
+                        <div class="grid grid-cols-4 gap-2 bg-slate-50 p-1.5 rounded-2xl mb-3">
+                            <button onclick="setItemType('ข้าว')" class="select-btn py-3 rounded-xl text-xs font-bold transition-all text-slate-500 hover:bg-white active:scale-95 type-btn" id="type-rice">ข้าว</button>
+                            <button onclick="setItemType('น้ำ')" class="select-btn py-3 rounded-xl text-xs font-bold transition-all text-slate-500 hover:bg-white active:scale-95 type-btn" id="type-water">น้ำ</button>
+                            <button onclick="setItemType('อาหารว่าง')" class="select-btn py-3 rounded-xl text-xs font-bold transition-all text-slate-500 hover:bg-white active:scale-95 type-btn" id="type-snack">ว่าง</button>
+                            <button onclick="setItemType('อื่นๆ')" class="select-btn py-3 rounded-xl text-xs font-bold transition-all text-slate-500 hover:bg-white active:scale-95 type-btn" id="type-other">อื่นๆ</button>
+                        </div>
+                        <!-- ช่องพิมพ์เพิ่มเติมถ้าเลือก "อื่นๆ" -->
+                        <div id="otherInputWrapper" class="hidden animate-in">
+                            <input type="text" id="description" placeholder="ระบุชื่อรายการ..." class="w-full p-4 bg-slate-50 rounded-2xl border-2 border-transparent focus:border-indigo-100 focus:bg-white transition-all outline-none text-slate-700 text-sm">
+                        </div>
+                    </div>
+                    
+                    <!-- จำนวนเงิน -->
+                    <div>
+                        <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2 ml-1">จำนวนเงิน</label>
+                        <div class="relative">
+                            <input type="number" id="amount" placeholder="0.00" inputmode="decimal" class="w-full p-4 bg-slate-50 rounded-2xl border-2 border-transparent focus:border-indigo-100 focus:bg-white transition-all outline-none text-slate-700 font-bold text-2xl pl-10">
+                            <span class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-xl">฿</span>
+                        </div>
+                    </div>
+
+                    <button onclick="addExpense()" class="w-full bg-indigo-600 hover:bg-indigo-700 active:scale-[0.97] text-white font-bold py-5 rounded-2xl transition-all shadow-lg shadow-indigo-100 mt-4 text-lg">
+                        บันทึกรายการ
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- PAGE 2: HISTORY -->
+        <div id="page-history" class="page">
+            <div class="flex items-center justify-between mb-6 px-2 pt-4">
+                <div>
+                    <h2 class="text-2xl font-bold text-slate-800 tracking-tight">ประวัติการใช้จ่าย</h2>
+                    <p class="text-sm text-slate-400">รายการทั้งหมดที่บันทึกไว้</p>
+                </div>
+                <button onclick="confirmClear()" class="p-3 bg-red-50 text-red-400 hover:bg-red-100 rounded-2xl transition-all active:scale-90">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                    </svg>
+                </button>
+            </div>
+
+            <!-- ส่วนสรุปยอดรวมทั้งหมด -->
+            <div class="bg-white rounded-3xl p-6 card-shadow border border-slate-100 mb-6 flex items-center justify-between animate-in">
+                <div>
+                    <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">ยอดรวมทั้งหมดที่บันทึก</p>
+                    <p id="grandTotalDisplay" class="text-3xl font-bold text-indigo-600 tracking-tight">฿0.00</p>
+                </div>
+                <div class="p-3 bg-indigo-50 rounded-2xl text-indigo-500">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                    </svg>
+                </div>
+            </div>
+
+            <div id="dailySummaryContainer" class="space-y-4"></div>
+        </div>
+
+        <!-- PAGE 3: DETAILS -->
+        <div id="page-detail" class="page">
+            <div class="flex items-center gap-4 mb-8 pt-4">
+                <button onclick="switchPage('history')" class="p-3 bg-white rounded-2xl shadow-sm text-indigo-600 border border-slate-100 active:scale-90 transition-all">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+                    </svg>
+                </button>
+                <div>
+                    <h2 id="detailDateTitle" class="text-xl font-bold text-slate-800 leading-none mb-1">รายละเอียด</h2>
+                    <p id="detailDateTotal" class="text-sm text-indigo-500 font-semibold tracking-wide">ยอดรวม ฿0.00</p>
+                </div>
+            </div>
+            <div id="detailListContainer" class="space-y-3"></div>
+        </div>
+
+    </div>
+
+    <!-- BOTTOM NAV -->
+    <nav class="fixed bottom-0 left-0 right-0 bg-white/80 backdrop-blur-lg border-t border-slate-100 px-10 py-5 flex justify-around items-center z-40 shadow-2xl">
+        <button onclick="switchPage('home')" id="nav-home" class="flex flex-col items-center gap-1.5 text-indigo-600 transition-all group">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" /></svg>
+            <span class="text-[10px] font-bold uppercase tracking-widest">บันทึก</span>
+        </button>
+        <button onclick="switchPage('history')" id="nav-history" class="flex flex-col items-center gap-1.5 text-slate-400 transition-all group">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" /></svg>
+            <span class="text-[10px] font-bold uppercase tracking-widest">ประวัติ</span>
+        </button>
+    </nav>
+
+    <!-- Modal -->
+    <div id="modal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm hidden items-center justify-center p-6 z-50">
+        <div class="bg-white rounded-[2.5rem] p-8 w-full max-w-xs animate-in text-center shadow-2xl">
+            <h3 class="text-xl font-bold mb-2 text-slate-800">ล้างข้อมูล?</h3>
+            <p class="text-slate-400 mb-8 text-sm">ข้อมูลทั้งหมดจะถูกลบถาวร</p>
+            <div class="flex gap-3">
+                <button onclick="closeModal()" class="flex-1 py-4 bg-slate-100 text-slate-500 rounded-2xl font-bold">ยกเลิก</button>
+                <button onclick="clearAll()" class="flex-1 py-4 bg-red-500 text-white rounded-2xl font-bold">ลบ</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let expenses = [];
+        let selectedTime = '';
+        let selectedItemType = 'ข้าว';
+
+        window.onload = () => {
+            loadData();
+            const now = new Date();
+            const todayStr = now.toISOString().split('T')[0];
+            document.getElementById('dateInput').value = todayStr;
+            
+            const hour = now.getHours();
+            if (hour < 11) setTime('เช้า');
+            else if (hour < 15) setTime('เที่ยง');
+            else if (hour < 19) setTime('เย็น');
+            else setTime('ค่ำ');
+
+            setItemType('ข้าว');
+            updateDashboard();
+        };
+
+        function setTime(time) {
+            selectedTime = time;
+            document.querySelectorAll('.period-btn').forEach(btn => btn.classList.remove('active'));
+            if (time === 'เช้า') document.getElementById('btn-morning').classList.add('active');
+            if (time === 'เที่ยง') document.getElementById('btn-noon').classList.add('active');
+            if (time === 'เย็น') document.getElementById('btn-evening').classList.add('active');
+            if (time === 'ค่ำ') document.getElementById('btn-night').classList.add('active');
+        }
+
+        function setItemType(type) {
+            selectedItemType = type;
+            document.querySelectorAll('.type-btn').forEach(btn => btn.classList.remove('active'));
+            const wrapper = document.getElementById('otherInputWrapper');
+            
+            if (type === 'ข้าว') document.getElementById('type-rice').classList.add('active');
+            if (type === 'น้ำ') document.getElementById('type-water').classList.add('active');
+            if (type === 'อาหารว่าง') document.getElementById('type-snack').classList.add('active');
+            if (type === 'อื่นๆ') document.getElementById('type-other').classList.add('active');
+
+            if (type === 'อื่นๆ') {
+                wrapper.classList.remove('hidden');
+            } else {
+                wrapper.classList.add('hidden');
+                document.getElementById('description').value = '';
+            }
+        }
+
+        function saveData() {
+            localStorage.setItem('my_expenses_v3', JSON.stringify(expenses));
+        }
+
+        function loadData() {
+            const saved = localStorage.getItem('my_expenses_v3');
+            if (saved) expenses = JSON.parse(saved);
+        }
+
+        function addExpense() {
+            let desc = selectedItemType;
+            if (selectedItemType === 'อื่นๆ') {
+                desc = document.getElementById('description').value.trim();
+            }
+            
+            const amt = parseFloat(document.getElementById('amount').value);
+            const date = document.getElementById('dateInput').value;
+
+            if (!desc || isNaN(amt) || amt <= 0 || !date) {
+                showToast("กรอกข้อมูลให้ครบครับ ⚠️");
+                return;
+            }
+
+            expenses.push({ 
+                id: Date.now(), 
+                description: desc, 
+                amount: amt, 
+                date: date,
+                period: selectedTime,
+                timestamp: new Date().getTime()
+            });
+            
+            document.getElementById('description').value = '';
+            document.getElementById('amount').value = '';
+            setItemType('ข้าว'); // Reset กลับเป็นข้าว
+            
+            saveData();
+            updateDashboard();
+            showToast("บันทึกสำเร็จ ✅");
+        }
+
+        function updateDashboard() {
+            const selectedDate = document.getElementById('dateInput').value;
+            const todayStr = new Date().toISOString().split('T')[0];
+            
+            const dailyItems = expenses.filter(e => e.date === selectedDate);
+            const dailyTotal = dailyItems.reduce((sum, e) => sum + e.amount, 0);
+            
+            const label = document.getElementById('dateDisplayLabel');
+            if (selectedDate === todayStr) {
+                label.innerText = "ยอดใช้จ่ายวันนี้";
+            } else {
+                const d = new Date(selectedDate);
+                label.innerText = "ยอดวันที่ " + d.toLocaleDateString('th-TH', { day: 'numeric', month: 'short' });
+            }
+
+            document.getElementById('dailyTotalDisplay').innerText = `฿${dailyTotal.toLocaleString(undefined, {minimumFractionDigits: 2})}`;
+            document.getElementById('itemCountDisplay').innerText = `${dailyItems.length} รายการ`;
+        }
+
+        function switchPage(pageId) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById(`page-${pageId}`).classList.add('active');
+
+            const navHome = document.getElementById('nav-home');
+            const navHistory = document.getElementById('nav-history');
+            
+            navHome.className = pageId === 'home' ? 'flex flex-col items-center gap-1.5 text-indigo-600 transition-all group' : 'flex flex-col items-center gap-1.5 text-slate-400 transition-all group';
+            navHistory.className = (pageId === 'history' || pageId === 'detail') ? 'flex flex-col items-center gap-1.5 text-indigo-600 transition-all group' : 'flex flex-col items-center gap-1.5 text-slate-400 transition-all group';
+
+            if (pageId === 'history') renderHistoryList();
+            if (pageId === 'home') updateDashboard();
+        }
+
+        function renderHistoryList() {
+            const container = document.getElementById('dailySummaryContainer');
+            const grandTotal = expenses.reduce((sum, e) => sum + e.amount, 0);
+            document.getElementById('grandTotalDisplay').innerText = `฿${grandTotal.toLocaleString(undefined, {minimumFractionDigits: 2})}`;
+
+            if (expenses.length === 0) {
+                container.innerHTML = `<div class="text-center py-20 text-slate-300">ยังไม่มีประวัติการใช้จ่าย</div>`;
+                return;
+            }
+
+            const dailyGroups = expenses.reduce((acc, curr) => {
+                acc[curr.date] = (acc[curr.date] || 0) + curr.amount;
+                return acc;
+            }, {});
+
+            const sortedDates = Object.keys(dailyGroups).sort((a, b) => b.localeCompare(a));
+
+            container.innerHTML = sortedDates.map(date => {
+                const dateObj = new Date(date);
+                return `
+                    <div onclick="showDayDetail('${date}')" class="bg-white p-5 rounded-3xl card-shadow border border-slate-50 flex items-center justify-between active:scale-[0.98] transition-all cursor-pointer animate-in">
+                        <div class="flex items-center gap-4">
+                            <div class="w-12 h-12 bg-indigo-50 text-indigo-600 rounded-2xl flex items-center justify-center font-bold text-lg">
+                                ${dateObj.getDate()}
+                            </div>
+                            <div>
+                                <p class="font-bold text-slate-800">${dateObj.toLocaleDateString('th-TH', {month: 'long', year: 'numeric'})}</p>
+                                <p class="text-[10px] text-slate-400 font-bold uppercase tracking-widest">แตะเพื่อดูรายละเอียด</p>
+                            </div>
+                        </div>
+                        <p class="text-lg font-bold text-indigo-600">฿${dailyGroups[date].toLocaleString()}</p>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function showDayDetail(date) {
+            const periodOrder = { 'เช้า': 1, 'เที่ยง': 2, 'เย็น': 3, 'ค่ำ': 4 };
+            const dayItems = expenses.filter(e => e.date === date)
+                                     .sort((a, b) => periodOrder[a.period] - periodOrder[b.period] || b.id - a.id);
+            
+            const dayTotal = dayItems.reduce((sum, e) => sum + e.amount, 0);
+            const d = new Date(date);
+            document.getElementById('detailDateTitle').innerText = d.toLocaleDateString('th-TH', { day: 'numeric', month: 'long' });
+            document.getElementById('detailDateTotal').innerText = `รวมยอดวัน ฿${dayTotal.toLocaleString(undefined, {minimumFractionDigits: 2})}`;
+
+            const container = document.getElementById('detailListContainer');
+            container.innerHTML = dayItems.map(e => {
+                let colorClass = "bg-orange-50 text-orange-600";
+                if(e.period === 'เที่ยง') colorClass = "bg-yellow-50 text-yellow-600";
+                if(e.period === 'เย็น') colorClass = "bg-blue-50 text-blue-600";
+                if(e.period === 'ค่ำ') colorClass = "bg-indigo-50 text-indigo-600";
+
+                return `
+                <div class="bg-white p-5 rounded-2xl card-shadow border border-slate-50 flex justify-between items-center animate-in">
+                    <div class="flex items-center gap-3">
+                        <div class="text-[10px] font-bold ${colorClass} px-2.5 py-1.5 rounded-xl min-w-[50px] text-center">
+                            ${e.period}
+                        </div>
+                        <div>
+                            <p class="font-semibold text-slate-700 leading-none">${e.description}</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-4">
+                        <p class="font-bold text-slate-900">฿${e.amount.toLocaleString()}</p>
+                        <button onclick="removeExpense(${e.id}, '${date}')" class="text-slate-300 hover:text-red-400 p-1">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+                        </button>
+                    </div>
+                </div>
+            `}).join('');
+            switchPage('detail');
+        }
+
+        function removeExpense(id, date) {
+            expenses = expenses.filter(e => e.id !== id);
+            saveData();
+            const remains = expenses.filter(e => e.date === date);
+            if (remains.length === 0) switchPage('history');
+            else showDayDetail(date);
+            updateDashboard();
+        }
+
+        function confirmClear() {
+            if (expenses.length > 0) document.getElementById('modal').style.display = 'flex';
+        }
+
+        function closeModal() {
+            document.getElementById('modal').style.display = 'none';
+        }
+
+        function clearAll() {
+            expenses = [];
+            localStorage.removeItem('my_expenses_v3');
+            closeModal();
+            updateDashboard();
+            switchPage('home');
+            showToast("ล้างข้อมูลเรียบร้อย 🗑️");
+        }
+
+        function showToast(msg) {
+            const toast = document.createElement('div');
+            toast.className = 'fixed bottom-24 left-1/2 -translate-x-1/2 bg-slate-800 text-white px-8 py-3 rounded-2xl text-xs font-bold z-50 animate-in shadow-2xl';
+            toast.innerText = msg;
+            document.body.appendChild(toast);
+            setTimeout(() => { toast.style.opacity = '0'; setTimeout(() => toast.remove(), 300); }, 2000);
+        }
+    </script>
+</body>
+</html>
